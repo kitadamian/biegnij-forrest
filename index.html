@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Biegnij, Forrest! - Endless Runner</title>
+    <!-- Czcionki Google Fonts dla stylu retro-kina i czytelnego UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Playfair+Display:ital,wght@0,700;1,600&display=swap" rel="stylesheet">
+    <style>
+        /* Zmienne CSS dla trybu jasnego i ciemnego */
+        :root {
+            --bg-page: #f4f1ea;
+            --bg-panel: rgba(255, 255, 255, 0.92);
+            --text-main: #1f2937;
+            --text-muted: #4b5563;
+            --accent: #d97706;
+            --accent-hover: #b45309;
+            --border-color: rgba(31, 41, 55, 0.12);
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+            --btn-sec-bg: rgba(31, 41, 55, 0.08);
+            --btn-sec-hover: rgba(31, 41, 55, 0.15);
+            --badge-bg: #fef3c7;
+            --badge-text: #92400e;
+        }
+
+        [data-theme="dark"] {
+            --bg-page: #0f172a;
+            --bg-panel: rgba(30, 41, 59, 0.92);
+            --text-main: #f1f5f9;
+            --text-muted: #cbd5e1;
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --border-color: rgba(241, 245, 249, 0.14);
+            --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            --btn-sec-bg: rgba(241, 245, 249, 0.1);
+            --btn-sec-hover: rgba(241, 245, 249, 0.2);
+            --badge-bg: rgba(245, 158, 11, 0.2);
+            --badge-text: #fcd34d;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+
+        .app-wrapper {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Górny pasek narzędzi */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 16px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 30;
+            flex-shrink: 0;
+            gap: 8px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(1rem, 2.5vw, 1.35rem);
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .biome-badge {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            white-space: nowrap;
+        }
+
+        .controls-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: var(--btn-sec-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 7px 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 38px;
+            min-height: 36px;
+        }
+
+        .icon-btn:hover {
+            background: var(--btn-sec-hover);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: transparent;
+        }
+
+        .btn-label {
+            display: none;
+        }
+
+        @media (min-width: 640px) {
+            .btn-label {
+                display: inline;
+            }
+        }
+
+        /* Główny obszar gry (Canvas) */
+        .game-area {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD w trakcie rozgrywki */
+        .hud {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+            gap: 8px;
+        }
+
+        .hud-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .hud-pill {
+            background: var(--bg-panel);
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 6px 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            min-width: 78px;
+        }
+
+        .hud-label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .hud-value {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Komunikaty / toasty (np. cytat po zebraniu czekoladki) */
+        .toast-container {
+            position: absolute;
+            top: 76px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            width: 90%;
+            max-width: 480px;
+        }
+
+        .toast {
+            background: var(--bg-panel);
+            border: 2px solid var(--accent);
+            color: var(--text-main);
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-align: center;
+            box-shadow: var(--shadow);
+            animation: popFade 2.6s ease forwards;
+        }
+
+        @keyframes popFade {
+            0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+            12% { opacity: 1; transform: translateY(0) scale(1); }
+            82% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-16px) scale(0.96); }
+        }
+
+        /* Pasek aktywnej mocy (Paletka Ping-Pong) */
+        .powerup-bar {
+            position: absolute;
+            bottom: 78px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 5px 14px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            z-index: 12;
+            box-shadow: var(--shadow);
+            pointer-events: none;
+        }
+
+        .powerup-bar.visible {
+            display: flex;
+        }
+
+        .powerup-track {
+            width: 110px;
+            height: 8px;
+            background: var(--btn-sec-bg);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .powerup-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #ef4444, #f59e0b);
+            transition: width 0.1s linear;
+        }
+
+        /* Przyciski dotykowe dla urządzeń mobilnych */
+        .mobile-controls {
+            position: absolute;
+            bottom: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .touch-btn {
+            pointer-events: auto;
+            width: 66px;
+            height: 54px;
+            border-radius: 16px;
+            border: 2px solid var(--border-color);
+            background: var(--bg-panel);
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+            backdrop-filter: blur(8px);
+            cursor: pointer;
+            transition: transform 0.1s ease, background 0.1s ease;
+        }
+
+        .touch-btn:active {
+            transform: scale(0.92);
+            background: var(--accent);
+            color: #fff;
+        }
+
+        @media (min-width: 900px) and (hover: hover) {
+            .touch-btn {
+                opacity: 0.72;
+            }
+            .touch-btn:hover {
+                opacity: 1;
+            }
+        }
+
+        /* Nakładki modalne (Start, Koniec gry, O autorze) */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 40;
+            opacity: 1;
+            transition: opacity 0.25s ease;
+        }
+
+        .overlay.hidden {
+            display: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            background: var(--bg-panel);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 24px 22px;
+            width: 100%;
+            max-width: 460px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(1.7rem, 5vw, 2.3rem);
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .modal-quote {
+            font-style: italic;
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-bottom: 18px;
+            line-height: 1.4;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px 20px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), #ea580c);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(217, 119, 6, 0.35);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 24px rgba(217, 119, 6, 0.45);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            margin-top: 10px;
+            padding: 9px 16px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+            background: var(--btn-sec-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .instructions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 16px 0;
+            text-align: left;
+            font-size: 0.82rem;
+        }
+
+        .inst-box {
+            background: var(--btn-sec-bg);
+            border-radius: 12px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .inst-box strong {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--accent);
+        }
+
+        .bonuses-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 16px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .legend-item {
+            background: var(--btn-sec-bg);
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 16px 0;
+        }
+
+        .stat-card {
+            background: var(--btn-sec-bg);
+            border-radius: 12px;
+            padding: 10px 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-num {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .stat-lbl {
+            font-size: 0.68rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .record-banner {
+            display: none;
+            background: linear-gradient(90deg, #f59e0b, #ef4444);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 6px 12px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
+
+        .record-banner.show {
+            display: inline-block;
+        }
+
+        .author-box {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .author-link {
+            color: var(--accent);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .author-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Stopka z informacją o autorze */
+        .footer {
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border-color);
+            padding: 7px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            z-index: 30;
+            flex-shrink: 0;
+        }
+
+        @media (max-height: 480px) {
+            .top-bar { padding: 6px 12px; }
+            .footer { padding: 4px 12px; font-size: 0.72rem; }
+            .modal-card { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Górny pasek z tytułem i przełącznikami -->
+        <header class="top-bar">
+            <div class="brand">
+                <span class="brand-title">Biegnij, Forrest!</span>
+                <span class="biome-badge" id="biomeBadge">Alabama</span>
+            </div>
+            <div class="controls-bar">
+                <button class="icon-btn active" id="musicBtn" title="Włącz / wyłącz muzykę w tle" aria-label="Muzyka w tle">
+                    <span id="musicIcon">🎵</span>
+                    <span class="btn-label">Muzyka</span>
+                </button>
+                <button class="icon-btn active" id="sfxBtn" title="Włącz / wyłącz efekty dźwiękowe" aria-label="Efekty dźwiękowe">
+                    <span id="sfxIcon">🔊</span>
+                    <span class="btn-label">SFX</span>
+                </button>
+                <button class="icon-btn" id="themeBtn" title="Zmień tryb jasny / ciemny" aria-label="Tryb ciemny">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <button class="icon-btn" id="aboutBtn" title="O autorze" aria-label="O autorze">
+                    <span>ℹ️</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Obszar gry -->
+        <main class="game-area" id="gameArea">
+            <canvas id="gameCanvas"></canvas>
+
+            <!-- HUD -->
+            <div class="hud">
+                <div class="hud-group">
+                    <div class="hud-pill">
+                        <span class="hud-label">Wynik</span>
+                        <span class="hud-value" id="scoreVal">0</span>
+                    </div>
+                    <div class="hud-pill">
+                        <span class="hud-label">Dystans</span>
+                        <span class="hud-value" id="distVal">0.0 mi</span>
+                    </div>
+                </div>
+                <div class="hud-group">
+                    <div class="hud-pill">
+                        <span class="hud-label">Rekord</span>
+                        <span class="hud-value" id="bestVal">0</span>
+                    </div>
+                    <div class="hud-pill" id="multPill" style="display:none;">
+                        <span class="hud-label">Mnożnik</span>
+                        <span class="hud-value" id="multVal" style="color: var(--accent);">x2</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Komunikaty (cytaty, bonusy) -->
+            <div class="toast-container" id="toastContainer"></div>
+
+            <!-- Pasek nieśmiertelności (paletka do ping-ponga) -->
+            <div class="powerup-bar" id="powerupBar">
+                <span style="font-size:0.8rem;font-weight:800;">🏓 Tarcza</span>
+                <div class="powerup-track">
+                    <div class="powerup-fill" id="powerupFill"></div>
+                </div>
+            </div>
+
+            <!-- Mobilne przyciski sterowania -->
+            <div class="mobile-controls" id="mobileControls">
+                <button class="touch-btn" id="slideBtn" aria-label="Unik lub wślizg">
+                    <span style="font-size:1.1rem;">⬇️</span>
+                    <span>UNIK</span>
+                </button>
+                <button class="touch-btn" id="jumpBtn" aria-label="Skok">
+                    <span style="font-size:1.1rem;">⬆️</span>
+                    <span>SKOK</span>
+                </button>
+            </div>
+
+            <!-- Ekran startowy -->
+            <div class="overlay" id="startOverlay">
+                <div class="modal-card">
+                    <h1 class="modal-title">Biegnij, Forrest!</h1>
+                    <p class="modal-quote">„Życie jest jak pudełko czekoladek – nigdy nie wiesz, co ci się trafi.”</p>
+
+                    <button class="btn-primary" id="startBtn">START</button>
+
+                    <div class="instructions-grid">
+                        <div class="inst-box">
+                            <strong>💻 Komputer</strong>
+                            Spacja / ↑ — skok (x2)<br>
+                            ↓ — unik / wślizg
+                        </div>
+                        <div class="inst-box">
+                            <strong>📱 Telefon</strong>
+                            Przesuń ↑ / dotknij — skok<br>
+                            Przesuń ↓ lub przycisk — unik
+                        </div>
+                    </div>
+
+                    <div class="bonuses-legend">
+                        <span class="legend-item">🍫 Czekoladka +cytat</span>
+                        <span class="legend-item">🪶 Piórko (mnożnik)</span>
+                        <span class="legend-item">🦐 Krewetka +punkty</span>
+                        <span class="legend-item">🏓 Paletka (tarcza)</span>
+                    </div>
+
+                    <div class="author-box">
+                        Autor: Damian Kita ·
+                        <a class="author-link" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer">linktr.ee/kitadamian</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ekran końca gry -->
+            <div class="overlay hidden" id="gameOverOverlay">
+                <div class="modal-card">
+                    <div class="record-banner" id="recordBanner">🏆 Nowy rekord!</div>
+                    <h2 class="modal-title">Koniec biegu!</h2>
+                    <p class="modal-quote" id="endQuote">„Tego dnia z jakiegoś powodu postanowiłem trochę pobiegać.”</p>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-num" id="finalScore">0</div>
+                            <div class="stat-lbl">Wynik</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-num" id="finalBest">0</div>
+                            <div class="stat-lbl">Rekord</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-num" id="finalDist">0.0</div>
+                            <div class="stat-lbl">Mile / km</div>
+                        </div>
+                    </div>
+                    <div id="finalKmInfo" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:14px;"></div>
+
+                    <button class="btn-primary" id="restartBtn">Biegnij ponownie</button>
+
+                    <div class="author-box">
+                        Autor: Damian Kita ·
+                        <a class="author-link" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer">linktr.ee/kitadamian</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel O autorze -->
+            <div class="overlay hidden" id="aboutOverlay">
+                <div class="modal-card">
+                    <h2 class="modal-title">O autorze</h2>
+                    <p class="modal-quote">Dziękujemy za zagranie w „Biegnij, Forrest!” — grę endless runner inspirowaną klasycznym kinem.</p>
+                    <div class="inst-box" style="text-align:center; margin: 14px 0; padding: 16px;">
+                        <p style="font-size:1.05rem; font-weight:800; margin-bottom:8px;">Autor: Damian Kita</p>
+                        <a class="author-link" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer">https://linktr.ee/kitadamian</a>
+                    </div>
+                    <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
+                        Gra wykorzystuje HTML5 Canvas, Web Audio API do generowania muzyki i efektów dźwiękowych na żywo oraz zapisuje rekord i motyw w przeglądarce.
+                    </p>
+                    <button class="btn-secondary" id="closeAboutBtn">Zamknij</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Stopka -->
+        <footer class="footer">
+            <span>Autor: Damian Kita</span>
+            <span>•</span>
+            <a class="author-link" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer">https://linktr.ee/kitadamian</a>
+        </footer>
+    </div>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // ===== ELEMENTY DOM =====
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const gameArea = document.getElementById('gameArea');
+
+            const startOverlay = document.getElementById('startOverlay');
+            const gameOverOverlay = document.getElementById('gameOverOverlay');
+            const aboutOverlay = document.getElementById('aboutOverlay');
+
+            const startBtn = document.getElementById('startBtn');
+            const restartBtn = document.getElementById('restartBtn');
+            const aboutBtn = document.getElementById('aboutBtn');
+            const closeAboutBtn = document.getElementById('closeAboutBtn');
+
+            const musicBtn = document.getElementById('musicBtn');
+            const sfxBtn = document.getElementById('sfxBtn');
+            const themeBtn = document.getElementById('themeBtn');
+            const musicIcon = document.getElementById('musicIcon');
+            const sfxIcon = document.getElementById('sfxIcon');
+            const themeIcon = document.getElementById('themeIcon');
+
+            const jumpBtn = document.getElementById('jumpBtn');
+            const slideBtn = document.getElementById('slideBtn');
+
+            const scoreVal = document.getElementById('scoreVal');
+            const distVal = document.getElementById('distVal');
+            const bestVal = document.getElementById('bestVal');
+            const biomeBadge = document.getElementById('biomeBadge');
+            const multPill = document.getElementById('multPill');
+            const multVal = document.getElementById('multVal');
+            const toastContainer = document.getElementById('toastContainer');
+            const powerupBar = document.getElementById('powerupBar');
+            const powerupFill = document.getElementById('powerupFill');
+
+            const finalScore = document.getElementById('finalScore');
+            const finalBest = document.getElementById('finalBest');
+            const finalDist = document.getElementById('finalDist');
+            const finalKmInfo = document.getElementById('finalKmInfo');
+            const recordBanner = document.getElementById('recordBanner');
+            const endQuote = document.getElementById('endQuote');
+
+            // ===== PAMIĘĆ LOKALNA =====
+            const STORAGE_BEST = 'forrest_runner_best_v1';
+            const STORAGE_THEME = 'forrest_runner_theme_v1';
+
+            let highScore = parseInt(localStorage.getItem(STORAGE_BEST) || '0', 10) || 0;
+            bestVal.textContent = highScore;
+
+            // ===== TRYB CIEMNY =====
+            let isDark = false;
+            function applyTheme(dark) {
+                isDark = dark;
+                document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+                themeIcon.textContent = dark ? '☀️' : '🌙';
+                try {
+                    localStorage.setItem(STORAGE_THEME, dark ? 'dark' : 'light');
+                } catch (e) {}
+            }
+
+            const savedTheme = localStorage.getItem(STORAGE_THEME);
+            if (savedTheme === 'dark' || savedTheme === 'light') {
+                applyTheme(savedTheme === 'dark');
+            } else {
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                applyTheme(prefersDark);
+            }
+
+            themeBtn.addEventListener('click', () => {
+                audio.playClick();
+                applyTheme(!isDark);
+            });
+
+            // ===== SILNIK AUDIO (Web Audio API - bez zewnętrznych plików) =====
+            class SoundEngine {
+                constructor() {
+                    this.ctx = null;
+                    this.musicOn = true;
+                    this.sfxOn = true;
+                    this.musicTimer = null;
+                    this.noteIndex = 0;
+                    // Spokojna, fortepianowa pętla inspirowana filmem (F-dur / d-moll)
+                    this.melody = [
+                        { f: 349.23, d: 0.45 }, // F4
+                        { f: 440.00, d: 0.45 }, // A4
+                        { f: 523.25, d: 0.45 }, // C5
+                        { f: 440.00, d: 0.45 }, // A4
+                        { f: 392.00, d: 0.45 }, // G4
+                        { f: 466.16, d: 0.45 }, // Bb4
+                        { f: 587.33, d: 0.45 }, // D5
+                        { f: 466.16, d: 0.45 }, // Bb4
+                        { f: 329.63, d: 0.45 }, // E4
+                        { f: 392.00, d: 0.45 }, // G4
+                        { f: 523.25, d: 0.45 }, // C5
+                        { f: 392.00, d: 0.45 }, // G4
+                        { f: 349.23, d: 0.45 }, // F4
+                        { f: 440.00, d: 0.45 }, // A4
+                        { f: 523.25, d: 0.90 }, // C5
+                        { f: 261.63, d: 0.90 }  // C4
+                    ];
+                }
+
+                init() {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume().catch(() => {});
+                    }
+                }
+
+                startMusic() {
+                    this.init();
+                    if (!this.ctx || !this.musicOn || this.musicTimer) return;
+                    const playNext = () => {
+                        if (!this.musicOn || !this.ctx) {
+                            this.musicTimer = null;
+                            return;
+                        }
+                        const note = this.melody[this.noteIndex % this.melody.length];
+                        this.noteIndex++;
+                        this.playPianoNote(note.f, note.d);
+                        this.musicTimer = setTimeout(playNext, note.d * 1000 * 0.95);
+                    };
+                    playNext();
+                }
+
+                stopMusic() {
+                    if (this.musicTimer) {
+                        clearTimeout(this.musicTimer);
+                        this.musicTimer = null;
+                    }
+                }
+
+                playPianoNote(freq, duration) {
+                    if (!this.ctx || this.ctx.state !== 'running') return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.045, now + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.25);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.3);
+                }
+
+                playTone(freqStart, freqEnd, duration, type = 'sine', vol = 0.08) {
+                    if (!this.sfxOn) return;
+                    this.init();
+                    if (!this.ctx || this.ctx.state !== 'running') return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freqStart, now);
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+
+                    gain.gain.setValueAtTime(vol, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.02);
+                }
+
+                playClick() {
+                    this.playTone(620, 420, 0.06, 'triangle', 0.06);
+                }
+
+                playJump(isDouble = false) {
+                    if (isDouble) {
+                        this.playTone(360, 720, 0.14, 'sine', 0.09);
+                    } else {
+                        this.playTone(240, 520, 0.13, 'sine', 0.09);
+                    }
+                }
+
+                playSlide() {
+                    this.playTone(180, 95, 0.12, 'sawtooth', 0.04);
+                }
+
+                playCollect(kind) {
+                    if (kind === 'chocolate') {
+                        this.playTone(523, 784, 0.12, 'sine', 0.09);
+                        setTimeout(() => this.playTone(659, 1046, 0.18, 'triangle', 0.08), 80);
+                    } else if (kind === 'feather') {
+                        this.playTone(660, 990, 0.16, 'sine', 0.08);
+                    } else if (kind === 'shrimp') {
+                        this.playTone(440, 660, 0.1, 'triangle', 0.08);
+                    } else if (kind === 'paddle') {
+                        this.playTone(392, 784, 0.12, 'square', 0.06);
+                        setTimeout(() => this.playTone(784, 1175, 0.2, 'sine', 0.07), 90);
+                    }
+                }
+
+                playBounce() {
+                    this.playTone(500, 900, 0.09, 'square', 0.07);
+                }
+
+                playCrash() {
+                    this.playTone(180, 52, 0.35, 'sawtooth', 0.14);
+                }
+
+                playRecord() {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                        setTimeout(() => this.playTone(f, f * 1.02, 0.2, 'triangle', 0.09), i * 100);
+                    });
+                }
+            }
+
+            const audio = new SoundEngine();
+
+            musicBtn.addEventListener('click', () => {
+                audio.musicOn = !audio.musicOn;
+                musicBtn.classList.toggle('active', audio.musicOn);
+                musicIcon.textContent = audio.musicOn ? '🎵' : '🔇';
+                audio.playClick();
+                if (audio.musicOn && gameState === 'playing') {
+                    audio.startMusic();
+                } else {
+                    audio.stopMusic();
+                }
+            });
+
+            sfxBtn.addEventListener('click', () => {
+                audio.sfxOn = !audio.sfxOn;
+                sfxBtn.classList.toggle('active', audio.sfxOn);
+                sfxIcon.textContent = audio.sfxOn ? '🔊' : '🔈';
+                if (audio.sfxOn) audio.playClick();
+            });
+
+            // ===== CYTATY FILMOWE =====
+            const CHOCOLATE_QUOTES = [
+                '„Życie jest jak pudełko czekoladek...” (+50 pkt)',
+                '„Mama zawsze mówiła, że głupi ten, kto głupio robi.” (+50 pkt)',
+                '„Może jestem niemądry, ale wiem, co to jest miłość.” (+50 pkt)',
+                '„Biegnij, Forrest, biegnij!” (+50 pkt)',
+                '„Cudze buty potrafią wiele opowiedzieć.” (+50 pkt)'
+            ];
+
+            const END_QUOTES = [
+                '„Tego dnia z jakiegoś powodu postanowiłem trochę pobiegać.”',
+                '„Jestem dość zmęczony. Chyba wrócę teraz do domu.”',
+                '„Nie wiem, czy każdy z nas ma swoje przeznaczenie.”'
+            ];
+
+            // ===== KRAJOBRAZY (BIOMY) =====
+            const BIOMES = [
+                {
+                    name: 'Alabama',
+                    skyDay: ['#60a5fa', '#dbeafe'],
+                    skyNight: ['#0f172a', '#1e293b'],
+                    hillDay: '#4d7c0f',
+                    hillNight: '#1e3a2f',
+                    groundDay: '#78350f',
+                    groundNight: '#332920',
+                    roadDay: '#9ca3af',
+                    roadNight: '#374151',
+                    treeDay: '#15803d',
+                    treeNight: '#14532d',
+                    rain: false
+                },
+                {
+                    name: 'Pola uprawne',
+                    skyDay: ['#38bdf8', '#fef08a'],
+                    skyNight: ['#172554', '#312e81'],
+                    hillDay: '#ca8a04',
+                    hillNight: '#422006',
+                    groundDay: '#a16207',
+                    groundNight: '#292524',
+                    roadDay: '#d6d3d1',
+                    roadNight: '#44403c',
+                    treeDay: '#65a30d',
+                    treeNight: '#365314',
+                    rain: false
+                },
+                {
+                    name: 'Monument Valley',
+                    skyDay: ['#f97316', '#fed7aa'],
+                    skyNight: ['#1e1b4b', '#4c1d95'],
+                    hillDay: '#c2410c',
+                    hillNight: '#7c2d12',
+                    groundDay: '#9a3412',
+                    groundNight: '#431407',
+                    roadDay: '#fdba74',
+                    roadNight: '#57534e',
+                    treeDay: '#b45309',
+                    treeNight: '#451a03',
+                    rain: false
+                },
+                {
+                    name: 'Deszczowy Wietnam',
+                    skyDay: ['#475569', '#94a3b8'],
+                    skyNight: ['#020617', '#1e293b'],
+                    hillDay: '#14532d',
+                    hillNight: '#052e16',
+                    groundDay: '#3f6212',
+                    groundNight: '#1a2e05',
+                    roadDay: '#64748b',
+                    roadNight: '#334155',
+                    treeDay: '#166534',
+                    treeNight: '#064e3b',
+                    rain: true
+                }
+            ];
+
+            // ===== ZMIENNE GRY =====
+            let width = 800;
+            let height = 450;
+            let groundY = 360;
+            let gameState = 'menu'; // 'menu', 'playing', 'gameover'
+            let lastTime = 0;
+
+            let speed = 340;
+            let score = 0;
+            let distanceMiles = 0;
+            let runTime = 0;
+            let biomeIndex = 0;
+            let multiplier = 1;
+            let multiplierTimer = 0;
+            let shieldTimer = 0;
+            let recordShown = false;
+
+            let spawnObstacleTimer = 1.4;
+            let spawnBonusTimer = 2.0;
+
+            let obstacles = [];
+            let bonuses = [];
+            let particles = [];
+            let clouds = [];
+            let stars = [];
+            let raindrops = [];
+            let scrollOffset = 0;
+
+            // Gracz (Forrest)
+            const player = {
+                x: 90,
+                y: 0,
+                w: 38,
+                h: 64,
+                normalH: 64,
+                slideH: 34,
+                vy: 0,
+                jumps: 0,
+                maxJumps: 2,
+                isSliding: false,
+                slideTimer: 0,
+                runFrame: 0,
+                onGround: true
+            };
+
+            // ===== RESPONSYWNE DOPASOWANIE CANVAS =====
+            function resizeCanvas() {
+                const rect = gameArea.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = Math.max(300, rect.width);
+                height = Math.max(220, rect.height);
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                groundY = height - Math.max(66, Math.min(100, height * 0.2));
+                player.x = Math.max(46, Math.min(130, width * 0.16));
+                if (player.onGround) {
+                    player.y = groundY - player.h;
+                } else {
+                    player.y = Math.min(player.y, groundY - player.h);
+                }
+
+                initScenery();
+            }
+
+            function initScenery() {
+                clouds = [];
+                for (let i = 0; i < 6; i++) {
+                    clouds.push({
+                        x: Math.random() * width,
+                        y: 25 + Math.random() * (height * 0.32),
+                        r: 22 + Math.random() * 24,
+                        speed: 14 + Math.random() * 20
+                    });
+                }
+                stars = [];
+                for (let i = 0; i < 55; i++) {
+                    stars.push({
+                        x: Math.random() * width,
+                        y: Math.random() * (groundY * 0.65),
+                        s: 1 + Math.random() * 2,
+                        a: 0.4 + Math.random() * 0.6
+                    });
+                }
+                raindrops = [];
+                for (let i = 0; i < 70; i++) {
+                    raindrops.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        l: 10 + Math.random() * 14,
+                        s: 420 + Math.random() * 200
+                    });
+                }
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // ===== KOMUNIKATY (TOAST) =====
+            function showToast(text) {
+                const el = document.createElement('div');
+                el.className = 'toast';
+                el.textContent = text;
+                toastContainer.appendChild(el);
+                setTimeout(() => {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                }, 2600);
+            }
+
+            function spawnParticles(x, y, color, count = 10) {
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x,
+                        y,
+                        vx: (Math.random() - 0.5) * 220,
+                        vy: -Math.random() * 180 - 40,
+                        life: 0.45 + Math.random() * 0.25,
+                        maxLife: 0.7,
+                        color,
+                        size: 3 + Math.random() * 4
+                    });
+                }
+            }
+
+            // ===== STEROWANIE =====
+            function triggerJump() {
+                if (gameState !== 'playing') return;
+                if (player.jumps < player.maxJumps) {
+                    const isDouble = player.jumps === 1;
+                    player.isSliding = false;
+                    player.h = player.normalH;
+                    player.vy = isDouble ? -540 : -590;
+                    player.onGround = false;
+                    player.jumps++;
+                    audio.playJump(isDouble);
+                    spawnParticles(player.x + player.w * 0.5, player.y + player.h, isDark ? '#cbd5e1' : '#e5e7eb', 6);
+                }
+            }
+
+            function triggerSlide() {
+                if (gameState !== 'playing') return;
+                if (!player.onGround) {
+                    player.vy = 620; // szybkie opadanie
+                }
+                player.isSliding = true;
+                player.slideTimer = 0.62;
+                player.h = player.slideH;
+                if (player.onGround) {
+                    player.y = groundY - player.h;
+                }
+                audio.playSlide();
+            }
+
+            window.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                    e.preventDefault();
+                    if (gameState === 'menu' || gameState === 'gameover') {
+                        if (!aboutOverlay.classList.contains('hidden')) return;
+                        startGame();
+                    } else {
+                        triggerJump();
+                    }
+                } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                    e.preventDefault();
+                    triggerSlide();
+                }
+            });
+
+            // Przyciski dotykowe
+            jumpBtn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                triggerJump();
+            });
+            slideBtn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                triggerSlide();
+            });
+
+            // Gesty na ekranie (swipe / tap)
+            let touchStartY = null;
+            let touchStartX = null;
+            canvas.addEventListener('touchstart', (e) => {
+                if (gameState !== 'playing') return;
+                const t = e.touches[0];
+                touchStartY = t.clientY;
+                touchStartX = t.clientX;
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (gameState !== 'playing' || touchStartY === null) return;
+                const t = e.touches[0];
+                const dy = t.clientY - touchStartY;
+                if (dy > 38) {
+                    triggerSlide();
+                    touchStartY = null;
+                } else if (dy < -38) {
+                    triggerJump();
+                    touchStartY = null;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', (e) => {
+                if (gameState !== 'playing') return;
+                if (touchStartY !== null) {
+                    triggerJump();
+                }
+                touchStartY = null;
+                touchStartX = null;
+            }, { passive: true });
+
+            // ===== START / RESTART / MODAL =====
+            function startGame() {
+                audio.playClick();
+                audio.init();
+                gameState = 'playing';
+                speed = Math.max(300, Math.min(390, width * 0.42));
+                score = 0;
+                distanceMiles = 0;
+                runTime = 0;
+                biomeIndex = 0;
+                multiplier = 1;
+                multiplierTimer = 0;
+                shieldTimer = 0;
+                recordShown = false;
+
+                obstacles = [];
+                bonuses = [];
+                particles = [];
+                spawnObstacleTimer = 1.25;
+                spawnBonusTimer = 1.8;
+
+                player.h = player.normalH;
+                player.y = groundY - player.h;
+                player.vy = 0;
+                player.jumps = 0;
+                player.isSliding = false;
+                player.slideTimer = 0;
+                player.onGround = true;
+
+                biomeBadge.textContent = BIOMES[0].name;
+                multPill.style.display = 'none';
+                powerupBar.classList.remove('visible');
+                startOverlay.classList.add('hidden');
+                gameOverOverlay.classList.add('hidden');
+                aboutOverlay.classList.add('hidden');
+
+                if (audio.musicOn) {
+                    audio.startMusic();
+                }
+                showToast('Biegnij, Forrest, biegnij! 🏃');
+            }
+
+            function endGame() {
+                gameState = 'gameover';
+                audio.playCrash();
+                const finalPts = Math.floor(score);
+                const isNewRecord = finalPts > highScore;
+                if (isNewRecord) {
+                    highScore = finalPts;
+                    try {
+                        localStorage.setItem(STORAGE_BEST, String(highScore));
+                    } catch (e) {}
+                    bestVal.textContent = highScore;
+                    audio.playRecord();
+                }
+                recordBanner.classList.toggle('show', isNewRecord);
+                finalScore.textContent = finalPts;
+                finalBest.textContent = highScore;
+                finalDist.textContent = distanceMiles.toFixed(1) + ' mi';
+                finalKmInfo.textContent = `Przebiegnięto łącznie: ${distanceMiles.toFixed(2)} mili (${(distanceMiles * 1.60934).toFixed(2)} km)`;
+                endQuote.textContent = END_QUOTES[Math.floor(Math.random() * END_QUOTES.length)];
+                gameOverOverlay.classList.remove('hidden');
+            }
+
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', startGame);
+            aboutBtn.addEventListener('click', () => {
+                audio.playClick();
+                aboutOverlay.classList.remove('hidden');
+            });
+            closeAboutBtn.addEventListener('click', () => {
+                audio.playClick();
+                aboutOverlay.classList.add('hidden');
+            });
+
+            // ===== GENEROWANIE PRZESZKÓD I BONUSÓW =====
+            function spawnObstacle() {
+                const r = Math.random();
+                if (r < 0.30) {
+                    // Kłoda
+                    obstacles.push({
+                        type: 'log',
+                        x: width + 30,
+                        y: groundY - 34,
+                        w: 44,
+                        h: 34
+                    });
+                } else if (r < 0.56) {
+                    // Kamień
+                    obstacles.push({
+                        type: 'rock',
+                        x: width + 30,
+                        y: groundY - 38,
+                        w: 40,
+                        h: 38
+                    });
+                } else if (r < 0.80) {
+                    // Barierka (wysoka)
+                    obstacles.push({
+                        type: 'barrier',
+                        x: width + 30,
+                        y: groundY - 54,
+                        w: 28,
+                        h: 54
+                    });
+                } else {
+                    // Lecąca piłka do ping-ponga (do uniku wślizgiem lub przeskoczenia)
+                    obstacles.push({
+                        type: 'ball',
+                        x: width + 30,
+                        y: groundY - 68,
+                        w: 24,
+                        h: 24,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            function spawnBonus() {
+                const r = Math.random();
+                let type = 'chocolate';
+                if (r < 0.35) type = 'chocolate';
+                else if (r < 0.62) type = 'shrimp';
+                else if (r < 0.84) type = 'feather';
+                else type = 'paddle';
+
+                const hOffset = Math.random() < 0.5 ? 56 : 115;
+                bonuses.push({
+                    type,
+                    x: width + 40,
+                    y: groundY - hOffset,
+                    w: 30,
+                    h: 30,
+                    bob: Math.random() * Math.PI * 2
+                });
+            }
+
+            // ===== KOLIZJE =====
+            function rectsOverlap(a, b, pad = 5) {
+                return (
+                    a.x + pad < b.x + b.w - pad &&
+                    a.x + a.w - pad > b.x + pad &&
+                    a.y + pad < b.y + b.h - pad &&
+                    a.y + a.h - pad > b.y + pad
+                );
+            }
+
+            // ===== PĘTLA AKTUALIZACJI =====
+            function update(dt) {
+                // Chmury zawsze płyną
+                clouds.forEach(c => {
+                    c.x -= c.speed * dt;
+                    if (c.x + c.r * 2 < 0) {
+                        c.x = width + c.r * 2;
+                        c.y = 25 + Math.random() * (height * 0.3);
+                    }
+                });
+
+                // Deszcz dla Wietnamu
+                const currentBiome = BIOMES[biomeIndex];
+                if (currentBiome.rain) {
+                    raindrops.forEach(d => {
+                        d.y += d.s * dt;
+                        d.x -= 95 * dt;
+                        if (d.y > height) {
+                            d.y = -20;
+                            d.x = Math.random() * (width + 120);
+                        }
+                    });
+                }
+
+                // Cząsteczki
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 420 * dt;
+                    p.life -= dt;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                if (gameState !== 'playing') {
+                    scrollOffset += 65 * dt;
+                    player.runFrame += dt * 7;
+                    return;
+                }
+
+                runTime += dt;
+                // Stopniowy wzrost prędkości
+                speed = Math.min(760, speed + dt * 9.5);
+                scrollOffset += speed * dt;
+
+                // Dystans i punkty
+                distanceMiles += (speed * dt) / 280;
+                score += dt * 14 * multiplier;
+
+                if (!recordShown && highScore > 0 && Math.floor(score) > highScore) {
+                    recordShown = true;
+                    showToast('🏆 Pobiłeś swój rekord!');
+                    audio.playRecord();
+                }
+
+                // Zmiana krajobrazu co ~18 mil
+                const nextBiome = Math.floor(distanceMiles / 18) % BIOMES.length;
+                if (nextBiome !== biomeIndex) {
+                    biomeIndex = nextBiome;
+                    biomeBadge.textContent = BIOMES[biomeIndex].name;
+                    showToast(`📍 Nowy etap: ${BIOMES[biomeIndex].name}`);
+                }
+
+                // Mnożnik z piórka
+                if (multiplierTimer > 0) {
+                    multiplierTimer -= dt;
+                    if (multiplierTimer <= 0) {
+                        multiplier = 1;
+                        multPill.style.display = 'none';
+                    }
+                }
+
+                // Tarcza (paletka do ping-ponga)
+                if (shieldTimer > 0) {
+                    shieldTimer -= dt;
+                    powerupBar.classList.add('visible');
+                    powerupFill.style.width = `${Math.max(0, (shieldTimer / 6) * 100)}%`;
+                    if (shieldTimer <= 0) {
+                        powerupBar.classList.remove('visible');
+                    }
+                }
+
+                // Fizyka gracza
+                if (player.isSliding) {
+                    player.slideTimer -= dt;
+                    if (player.slideTimer <= 0) {
+                        player.isSliding = false;
+                        player.h = player.normalH;
+                        if (player.onGround) player.y = groundY - player.h;
+                    }
+                }
+
+                player.vy += 1550 * dt; // grawitacja
+                player.y += player.vy * dt;
+
+                if (player.y >= groundY - player.h) {
+                    player.y = groundY - player.h;
+                    player.vy = 0;
+                    player.onGround = true;
+                    player.jumps = 0;
+                } else {
+                    player.onGround = false;
+                }
+
+                player.runFrame += dt * (speed / 30);
+
+                // Spawn przeszkód
+                spawnObstacleTimer -= dt;
+                if (spawnObstacleTimer <= 0) {
+                    spawnObstacle();
+                    const minGap = Math.max(0.68, 1.45 - (speed - 320) * 0.0016);
+                    spawnObstacleTimer = minGap + Math.random() * 0.55;
+                }
+
+                // Spawn bonusów
+                spawnBonusTimer -= dt;
+                if (spawnBonusTimer <= 0) {
+                    spawnBonus();
+                    spawnBonusTimer = 2.0 + Math.random() * 1.9;
+                }
+
+                // Aktualizacja przeszkód
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const o = obstacles[i];
+                    o.x -= (o.type === 'ball' ? speed * 1.25 : speed) * dt;
+                    if (o.type === 'ball') {
+                        o.phase += dt * 7;
+                        o.y += Math.sin(o.phase) * 28 * dt;
+                    }
+
+                    if (rectsOverlap(player, o, 6)) {
+                        if (shieldTimer > 0) {
+                            // Odbicie przeszkody paletką
+                            audio.playBounce();
+                            spawnParticles(o.x + o.w / 2, o.y + o.h / 2, '#ef4444', 14);
+                            score += 20 * multiplier;
+                            obstacles.splice(i, 1);
+                            continue;
+                        } else {
+                            endGame();
+                            return;
+                        }
+                    }
+
+                    if (o.x + o.w < -40) obstacles.splice(i, 1);
+                }
+
+                // Aktualizacja bonusów
+                for (let i = bonuses.length - 1; i >= 0; i--) {
+                    const b = bonuses[i];
+                    b.x -= speed * dt;
+                    b.bob += dt * 5;
+                    const drawY = b.y + Math.sin(b.bob) * 6;
+                    const hitBox = { x: b.x, y: drawY, w: b.w, h: b.h };
+
+                    if (rectsOverlap(player, hitBox, 2)) {
+                        audio.playCollect(b.type);
+                        if (b.type === 'chocolate') {
+                            score += 50 * multiplier;
+                            const q = CHOCOLATE_QUOTES[Math.floor(Math.random() * CHOCOLATE_QUOTES.length)];
+                            showToast('🍫 ' + q);
+                            spawnParticles(b.x, drawY, '#92400e', 12);
+                        } else if (b.type === 'shrimp') {
+                            score += 35 * multiplier;
+                            showToast('🦐 Bubba Gump Krewetka! +35 pkt');
+                            spawnParticles(b.x, drawY, '#fb7185', 10);
+                        } else if (b.type === 'feather') {
+                            multiplier = 2;
+                            multiplierTimer = 7;
+                            multPill.style.display = 'flex';
+                            multVal.textContent = 'x2';
+                            showToast('🪶 Piórko! Mnożnik punktów x2');
+                            spawnParticles(b.x, drawY, '#ffffff', 12);
+                        } else if (b.type === 'paddle') {
+                            shieldTimer = 6;
+                            showToast('🏓 Paletka! Odbijasz przeszkody!');
+                            spawnParticles(b.x, drawY, '#ef4444', 14);
+                        }
+                        bonuses.splice(i, 1);
+                        continue;
+                    }
+
+                    if (b.x + b.w < -40) bonuses.splice(i, 1);
+                }
+
+                // Aktualizacja HUD
+                scoreVal.textContent = Math.floor(score);
+                distVal.textContent = `${distanceMiles.toFixed(1)} mi`;
+            }
+
+            // ===== RYSOWANIE =====
+            function draw() {
+                const b = BIOMES[biomeIndex];
+
+                // Niebo
+                const grad = ctx.createLinearGradient(0, 0, 0, groundY);
+                const skyColors = isDark ? b.skyNight : b.skyDay;
+                grad.addColorStop(0, skyColors[0]);
+                grad.addColorStop(1, skyColors[1]);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, width, groundY);
+
+                // Gwiazdy i księżyc / słońce
+                if (isDark) {
+                    stars.forEach(s => {
+                        ctx.fillStyle = `rgba(255,255,255,${s.a})`;
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(width * 0.84, height * 0.17, 26, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = skyColors[0];
+                    ctx.beginPath();
+                    ctx.arc(width * 0.84 + 9, height * 0.17 - 4, 23, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#fde047';
+                    ctx.beginPath();
+                    ctx.arc(width * 0.84, height * 0.17, 28, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Chmury
+                ctx.fillStyle = isDark ? 'rgba(148,163,184,0.22)' : 'rgba(255,255,255,0.8)';
+                clouds.forEach(c => {
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+                    ctx.arc(c.x + c.r * 0.8, c.y - 6, c.r * 0.78, 0, Math.PI * 2);
+                    ctx.arc(c.x + c.r * 1.5, c.y, c.r * 0.65, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // Paralaksa wzgórz / skał (Monument Valley ma płaskie szczyty)
+                ctx.fillStyle = isDark ? b.hillNight : b.hillDay;
+                const hillStep = 220;
+                const hillOffset = (scrollOffset * 0.25) % hillStep;
+                for (let x = -hillOffset - hillStep; x < width + hillStep; x += hillStep) {
+                    if (biomeIndex === 2) {
+                        // Płaskowyże Monument Valley
+                        ctx.beginPath();
+                        ctx.moveTo(x, groundY);
+                        ctx.lineTo(x + 35, groundY - 105);
+                        ctx.lineTo(x + 125, groundY - 105);
+                        ctx.lineTo(x + 165, groundY);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(x + hillStep / 2, groundY + 18, 120, Math.PI, 0);
+                        ctx.fill();
+                    }
+                }
+
+                // Drzewa / elementy tła
+                const treeStep = 155;
+                const treeOffset = (scrollOffset * 0.55) % treeStep;
+                for (let x = -treeOffset - treeStep; x < width + treeStep; x += treeStep) {
+                    const tx = x + 60;
+                    if (biomeIndex === 2) {
+                        // Kaktus
+                        ctx.fillStyle = isDark ? '#14532d' : '#15803d';
+                        ctx.fillRect(tx - 5, groundY - 48, 10, 48);
+                        ctx.fillRect(tx - 15, groundY - 34, 10, 6);
+                        ctx.fillRect(tx - 15, groundY - 42, 6, 12);
+                        ctx.fillRect(tx + 5, groundY - 28, 10, 6);
+                        ctx.fillRect(tx + 9, groundY - 38, 6, 14);
+                    } else {
+                        ctx.fillStyle = '#5c3a21';
+                        ctx.fillRect(tx - 5, groundY - 36, 10, 36);
+                        ctx.fillStyle = isDark ? b.treeNight : b.treeDay;
+                        ctx.beginPath();
+                        ctx.arc(tx, groundY - 48, 22, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // Ziemia i droga
+                ctx.fillStyle = isDark ? b.groundNight : b.groundDay;
+                ctx.fillRect(0, groundY, width, height - groundY);
+
+                ctx.fillStyle = isDark ? b.roadNight : b.roadDay;
+                ctx.fillRect(0, groundY, width, 24);
+
+                // Przerywana linia na drodze
+                ctx.fillStyle = isDark ? '#cbd5e1' : '#fef08a';
+                const dashStep = 64;
+                const dashOffset = scrollOffset % dashStep;
+                for (let x = -dashOffset; x < width + dashStep; x += dashStep) {
+                    ctx.fillRect(x, groundY + 10, 34, 4);
+                }
+
+                // Przeszkody
+                obstacles.forEach(o => {
+                    if (o.type === 'log') {
+                        ctx.fillStyle = '#7c2d12';
+                        ctx.beginPath();
+                        ctx.roundRect(o.x, o.y, o.w, o.h, 8);
+                        ctx.fill();
+                        ctx.fillStyle = '#a16207';
+                        ctx.beginPath();
+                        ctx.arc(o.x + 8, o.y + o.h / 2, 11, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (o.type === 'rock') {
+                        ctx.fillStyle = isDark ? '#64748b' : '#475569';
+                        ctx.beginPath();
+                        ctx.moveTo(o.x, o.y + o.h);
+                        ctx.lineTo(o.x + 12, o.y + 4);
+                        ctx.lineTo(o.x + o.w - 6, o.y + 8);
+                        ctx.lineTo(o.x + o.w, o.y + o.h);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (o.type === 'barrier') {
+                        ctx.fillStyle = '#ef4444';
+                        ctx.fillRect(o.x, o.y, o.w, 16);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(o.x + 6, o.y, 8, 16);
+                        ctx.fillStyle = '#78716c';
+                        ctx.fillRect(o.x + 4, o.y + 16, 5, o.h - 16);
+                        ctx.fillRect(o.x + o.w - 9, o.y + 16, 5, o.h - 16);
+                    } else if (o.type === 'ball') {
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.beginPath();
+                        ctx.arc(o.x + o.w / 2, o.y + o.h / 2, 11, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#f97316';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                });
+
+                // Bonusy (ikony emoji dla czystości i wyraźności)
+                ctx.font = '26px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                bonuses.forEach(bonus => {
+                    const drawY = bonus.y + Math.sin(bonus.bob) * 6 + bonus.h / 2;
+                    const icon =
+                        bonus.type === 'chocolate' ? '🍫' :
+                        bonus.type === 'feather' ? '🪶' :
+                        bonus.type === 'shrimp' ? '🦐' : '🏓';
+
+                    ctx.save();
+                    ctx.shadowColor = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.25)';
+                    ctx.shadowBlur = 8;
+                    ctx.fillText(icon, bonus.x + bonus.w / 2, drawY);
+                    ctx.restore();
+                });
+
+                // Postać gracza (Forrest)
+                drawForrest();
+
+                // Cząsteczki
+                particles.forEach(p => {
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+
+                // Deszcz w Wietnamie
+                if (b.rain) {
+                    ctx.strokeStyle = isDark ? 'rgba(148,163,184,0.45)' : 'rgba(226,232,240,0.65)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    raindrops.forEach(d => {
+                        ctx.moveTo(d.x, d.y);
+                        ctx.lineTo(d.x - 5, d.y + d.l);
+                    });
+                    ctx.stroke();
+                }
+            }
+
+            function drawForrest() {
+                const px = player.x;
+                const py = player.y;
+                const pw = player.w;
+                const ph = player.h;
+                const legSwing = player.onGround ? Math.sin(player.runFrame) * 11 : 6;
+                const hasBeard = distanceMiles >= 10;
+
+                ctx.save();
+
+                // Aura tarczy (paletka)
+                if (shieldTimer > 0) {
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.ellipse(px + pw / 2, py + ph / 2, pw * 0.9, ph * 0.65, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Reflektor przed biegnącym w trybie ciemnym
+                if (isDark) {
+                    const beam = ctx.createLinearGradient(px + pw, py + 15, px + 180, groundY);
+                    beam.addColorStop(0, 'rgba(254, 240, 138, 0.22)');
+                    beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                    ctx.fillStyle = beam;
+                    ctx.beginPath();
+                    ctx.moveTo(px + pw - 4, py + 15);
+                    ctx.lineTo(px + 200, groundY - 60);
+                    ctx.lineTo(px + 200, groundY + 10);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                if (player.isSliding) {
+                    // Poza wślizgu
+                    ctx.fillStyle = '#1e3a8a'; // spodnie
+                    ctx.fillRect(px, py + ph - 14, pw + 10, 12);
+                    ctx.fillStyle = '#dc2626'; // koszula w kratę/czerwona
+                    ctx.fillRect(px + 2, py + ph - 26, 28, 14);
+                    ctx.fillStyle = '#fcd5b5'; // głowa
+                    ctx.beginPath();
+                    ctx.arc(px + 12, py + ph - 24, 11, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Czapka
+                    ctx.fillStyle = '#b91c1c';
+                    ctx.fillRect(px + 1, py + ph - 35, 20, 6);
+                } else {
+                    // Nogi
+                    ctx.strokeStyle = '#1e3a8a';
+                    ctx.lineWidth = 7;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(px + pw / 2, py + 38);
+                    ctx.lineTo(px + pw / 2 + legSwing, py + ph - 4);
+                    ctx.moveTo(px + pw / 2, py + 38);
+                    ctx.lineTo(px + pw / 2 - legSwing, py + ph - 4);
+                    ctx.stroke();
+
+                    // Buty do biegania (Nike Cortez vibes)
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(px + pw / 2 + legSwing - 5, py + ph - 6, 13, 6);
+                    ctx.fillRect(px + pw / 2 - legSwing - 5, py + ph - 6, 13, 6);
+
+                    // Tułów (żółta/beżowa lub czerwona koszula)
+                    ctx.fillStyle = '#eab308';
+                    ctx.beginPath();
+                    ctx.roundRect(px + 7, py + 18, 24, 24, 6);
+                    ctx.fill();
+
+                    // Głowa
+                    ctx.fillStyle = '#fcd5b5';
+                    ctx.beginPath();
+                    ctx.arc(px + 20, py + 11, 11, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Broda (rośnie po przebiegnięciu 10 mil)
+                    if (hasBeard) {
+                        ctx.fillStyle = '#78350f';
+                        ctx.beginPath();
+                        ctx.arc(px + 22, py + 16, 8, 0, Math.PI);
+                        ctx.fill();
+                    }
+
+                    // Oko
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(px + 25, py + 9, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Czerwona czapka z daszkiem (Bubba Gump)
+                    ctx.fillStyle = '#dc2626';
+                    ctx.beginPath();
+                    ctx.arc(px + 19, py + 7, 11, Math.PI, 0);
+                    ctx.fill();
+                    ctx.fillRect(px + 18, py + 4, 17, 4);
+                }
+
+                ctx.restore();
+            }
+
+            // ===== GŁÓWNA PĘTLA GRY =====
+            function gameLoop(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+                lastTime = timestamp;
+
+                update(dt);
+                draw();
+                requestAnimationFrame(gameLoop);
+            }
+
+            window.onload = () => {
+                resizeCanvas();
+                requestAnimationFrame(gameLoop);
+            };
+        })();
+    </script>
+</body>
+</html>
